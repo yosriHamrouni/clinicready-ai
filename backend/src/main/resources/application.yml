@@ -21,8 +21,24 @@ spring:
   ai:
     model:
       # "none" keeps the model off (no API key needed, e.g. in tests): documents are then left
-      # unclassified. Set AI_CHAT_PROVIDER=anthropic and ANTHROPIC_API_KEY to enable extraction.
+      # unclassified. Set AI_CHAT_PROVIDER=anthropic and ANTHROPIC_API_KEY to enable extraction,
+      # or AI_CHAT_PROVIDER=openai and GEMINI_API_KEY for Google Gemini (free tier).
       chat: ${AI_CHAT_PROVIDER:none}
+      # The OpenAI starter also brings these; they are unused and would demand a key at startup.
+      embedding: none
+      image: none
+      audio.speech: none
+      audio.transcription: none
+      moderation: none
+    openai:
+      # Gemini's OpenAI-compatible endpoint. Any OpenAI-compatible provider works by changing these.
+      base-url: ${OPENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      api-key: ${GEMINI_API_KEY:}
+      chat:
+        completions-path: /chat/completions
+        options:
+          model: ${GEMINI_MODEL:gemini-2.5-flash}
+          temperature: 0.0
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       chat:

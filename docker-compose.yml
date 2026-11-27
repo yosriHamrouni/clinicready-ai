@@ -27,6 +27,10 @@ services:
       # Seeds synthetic login users (backend/src/main/resources/db/seed-dev).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       DOCUMENTS_MAX_SIZE: ${DOCUMENTS_MAX_SIZE:-10MB}
+      # Model off by default. "openai" + GEMINI_API_KEY (in .env, never committed) uses Gemini.
+      AI_CHAT_PROVIDER: ${AI_CHAT_PROVIDER:-none}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     ports:
       - "${API_PORT:-8080}:8080"
     volumes:
