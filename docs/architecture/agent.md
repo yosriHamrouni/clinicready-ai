@@ -44,7 +44,7 @@ Outputs never contain patient names, phone numbers, file names or document text.
 ## The bounded loop
 
 - At most **15 tool calls** and **90 s** per run (`clinicready.ai.max-tool-calls`, `clinicready.ai.run-timeout`), checked before every model call and every tool call. Exceeding either ends the run `TOOL_LIMIT_EXCEEDED` or `TIMED_OUT`.
-- **Retries:** a read that throws or returns `ERROR` is tried once more; a write is never retried. A tool that still throws stops the run (`FAILED`, tool named). A model call that fails ends the run `FAILED` with the exception type.
+- **Retries:** a read that throws or returns `ERROR` is tried once more; a write is never retried. A tool that still throws stops the run (`FAILED`, tool named). A model call answered with HTTP 429 (rate limit) or 5xx is tried up to 4 times, waiting 5, 10 and 20 s (`spring.ai.retry.*`); the 90 s limit is checked only between model calls, so a run can end somewhat later than that. A model call that still fails ends the run `FAILED` with the exception type.
 - **Final answer:** JSON `{summary, appointments[{appointmentId, status, findings[{requirementCode, status, action}]}]}`. Invalid JSON fails the run. Counts are computed by the server. The report fails as `REPORT_MISMATCH` if an aggregate or finding disagrees with stored readiness, a blocking mandatory check is not listed, or an appointment the run checked is left out.
 - Every tool call is an `AgentAction`: tool, redacted arguments, result status, latency, tokens of the model turn.
 

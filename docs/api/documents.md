@@ -168,7 +168,7 @@ Without a model configured (`AI_CHAT_PROVIDER` unset or `none`), documents stay 
 | `clinicready.documents.extraction.max-pages` | `100` | Pages read per PDF. |
 | `clinicready.documents.extraction.max-chars` | `200000` | Characters stored per document. |
 | `clinicready.documents.extraction.sweep-interval` | `PT5M` | How often documents stuck in `PENDING` are re-queued. |
-| `AI_CHAT_PROVIDER` | `none` | Set to `anthropic` to enable AI extraction (also needs `ANTHROPIC_API_KEY`). |
+| `AI_CHAT_PROVIDER` | `none` | `openai` (any OpenAI-compatible provider, default Google Gemini's free tier; needs `OPENAI_API_KEY`) or `anthropic` (needs `ANTHROPIC_API_KEY`) enables AI extraction. |
 | `ANTHROPIC_API_KEY` | empty | Provider key; never commit it. |
 | `AI_EXTRACTION_MODEL` | `claude-haiku-5-5` | Model used for extraction. |
 | `AI_TIMEOUT` | `30s` | Connect and read timeout for every model call. Each call logs its token usage (`model call model=... promptTokens=...`). |

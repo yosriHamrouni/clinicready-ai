@@ -19,10 +19,36 @@ spring:
     enabled: true
     locations: classpath:db/migration
   ai:
+    retry:
+      # Rate limits are worth waiting out. Waits 5, 10, 20 s: an agent run checks its deadline only between
+      # model calls, so one call must not wait for long.
+      on-http-codes: 429
+      max-attempts: 4
+      backoff:
+        initial-interval: 5s
+        multiplier: 2
+        max-interval: 20s
     model:
       # "none" keeps the model off (no API key needed, e.g. in tests): documents are then left
-      # unclassified. Set AI_CHAT_PROVIDER=anthropic and ANTHROPIC_API_KEY to enable extraction.
+      # unclassified. Set AI_CHAT_PROVIDER=anthropic and ANTHROPIC_API_KEY to enable extraction,
+      # or AI_CHAT_PROVIDER=openai and OPENAI_API_KEY for any OpenAI-compatible provider (default: Gemini, free tier).
       chat: ${AI_CHAT_PROVIDER:none}
+      # The OpenAI starter also brings these; they are unused and would demand a key at startup.
+      embedding: none
+      image: none
+      audio.speech: none
+      audio.transcription: none
+      moderation: none
+    openai:
+      # Any OpenAI-compatible provider. Default: Google Gemini's free tier (key: https://aistudio.google.com/apikey).
+      # Gemini 3 needs its thought_signature echoed back on tool calls: see ThoughtSignatureInterceptor.
+      base-url: ${OPENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        completions-path: /chat/completions
+        options:
+          model: ${OPENAI_MODEL:gemini-3.5-flash-lite}
+          temperature: 0.0
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       chat:

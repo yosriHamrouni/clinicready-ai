@@ -32,13 +32,13 @@ Commands marked **not run** come from the repository but were not executed in th
 | `POSTGRES_PORT` | if 5432 is taken | This machine runs a native PostgreSQL on 5432, so `.env` uses `5433`. |
 | `API_PORT`, `FRONTEND_PORT` | no | 8080, 3000. |
 | `SPRING_PROFILES_ACTIVE` | no | Compose default is `dev`. Use `dev,demo` for demo data. |
-| `AI_CHAT_PROVIDER` | for a real agent | `none` (default) or `anthropic`. **Not passed by `docker-compose.yml`**, see section 6. |
-| `ANTHROPIC_API_KEY` | for a real agent | Same. |
+| `AI_CHAT_PROVIDER` | for a real agent | `none` (default), `openai` (any OpenAI-compatible provider, default Google Gemini free tier) or `anthropic`. Compose passes it; Anthropic still needs the override in section 6. |
+| `OPENAI_API_KEY` | with `openai` | Provider key, e.g. free Gemini key from https://aistudio.google.com/apikey. Put it in `.env` only. |
+| `OPENAI_BASE_URL`, `OPENAI_MODEL` | no | Defaults `https://generativelanguage.googleapis.com/v1beta/openai`, `gemini-3.5-flash-lite`. Used by the agent and extraction. |
+| `ANTHROPIC_API_KEY` | with `anthropic` | See section 6. |
 | `AI_EXTRACTION_MODEL` | no | Default `claude-haiku-5-5`. Used by the agent too, not only extraction. |
 | `AI_TIMEOUT` | no | Per model call, default `30s`. |
 | `JWT_COOKIE_SECURE` | no | Default `true` (fine on http://localhost). |
-
-`.env.example` still lists `LLM_PROVIDER` / `LLM_API_KEY`. The code does not read them; it reads `AI_CHAT_PROVIDER` / `ANTHROPIC_API_KEY`.
 
 Generate a JWT secret without OpenSSL:
 
@@ -148,7 +148,29 @@ $appts = @(Get-Api "/appointments?from=$from&to=$to" $h); "tomorrow: $($appts.Co
 **Verified**: 14 appointments tomorrow for the receptionist, 7 for `dr.gharbi@nabeul-demo.test`.
 `GET /appointments` without `from`/`to` or `patientId` is `400` by design.
 
-## 6. Real Anthropic model (agent runs)
+## 6. Real model (agent runs)
+
+### Free: Google Gemini (default) or any OpenAI-compatible provider
+
+1. Get a free Gemini key at https://aistudio.google.com/apikey.
+2. Add to `.env` (ignored by git, never commit it):
+
+   ```
+   AI_CHAT_PROVIDER=openai
+   OPENAI_API_KEY=<your key>
+   # Only for a provider other than Gemini:
+   # OPENAI_BASE_URL=http://host.docker.internal:31415/v1   (e.g. a local router on the host)
+   # OPENAI_MODEL=<a model that provider serves>
+   ```
+
+3. Recreate the API: `$env:SPRING_PROFILES_ACTIVE = 'dev,demo'; docker compose up -d api`.
+4. Start and poll a run as in step 4 below.
+
+`spring.ai.openai.*` in `application.yml` holds the endpoint; the client appends `/chat/completions` to `OPENAI_BASE_URL`. The model must support tool calling. Free tiers limit tokens per minute and per day; a whole-clinic run makes many calls. Free providers may keep or train on prompts: synthetic data only. To turn the model off again, remove the lines and recreate the API.
+
+**Gemini 3 and tool calls (checked 2026-12-01).** Gemini 3 requires the `thought_signature` of each tool call to be sent back. Spring AI 1.0.3's OpenAI client drops it, so `ThoughtSignatureInterceptor` restores it. `gemini-3.5-flash-lite` completed four real agent runs in 5 to 7 s each; `gemini-3.8-flash` did not answer within 60 s.
+
+### Anthropic
 
 Without a provider every agent run ends `FAILED` / `No model is configured` (**verified**). `docker-compose.yml` does not pass the AI variables to `api`, so add them with a local override file. Keep the key out of every file.
 
@@ -232,8 +254,8 @@ Found on 2026-11-19. None was fixed (no application code changed).
 | # | Issue | Impact | Evidence |
 | --- | --- | --- | --- |
 | K1 | No Swagger / OpenAPI (no springdoc dependency) | No interactive API explorer; use `docs/api/` | `/v3/api-docs` 404 (run) |
-| K2 | `docker-compose.yml` does not pass `AI_CHAT_PROVIDER` / `ANTHROPIC_API_KEY` to `api` | Agent runs always `FAILED` "No model is configured" in Compose; document extraction stays off | compose file; run T2.2 |
-| K3 | `.env.example` documents `LLM_PROVIDER` / `LLM_API_KEY`, which the code never reads | Setting them does nothing | `application.yml` reads `AI_CHAT_PROVIDER`, `ANTHROPIC_API_KEY` |
+| K2 | Fixed: Compose now passes `AI_CHAT_PROVIDER` and `OPENAI_*`. Anthropic's key still needs the section 6 override | — | compose file |
+| K3 | Fixed: `.env.example` lists the variables the code reads | — | `.env.example` |
 | K4 | Compose default profile is `dev`; demo data needs `dev,demo` and is re-anchored only when the API starts with `demo` | Without it, "tomorrow" is empty or stale (found stale: 9–18 Nov) | run |
 | K5 | Demo seed has no requirement rules and no documents | Readiness only shows built-ins as `NEEDS_REVIEW`; no `MISSING`, so the agent creates no follow-ups until a manager adds a rule | run (rules = 0) |
 | K6 | Agent inherits `max-tokens: 400` from the extraction settings | Reports for many appointments may be truncated and fail (risk, code reading only) | `application.yml`, `AgentOrchestrator` options |
