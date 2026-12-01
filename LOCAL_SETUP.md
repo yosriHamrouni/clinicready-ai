@@ -32,9 +32,9 @@ Commands marked **not run** come from the repository but were not executed in th
 | `POSTGRES_PORT` | if 5432 is taken | This machine runs a native PostgreSQL on 5432, so `.env` uses `5433`. |
 | `API_PORT`, `FRONTEND_PORT` | no | 8080, 3000. |
 | `SPRING_PROFILES_ACTIVE` | no | Compose default is `dev`. Use `dev,demo` for demo data. |
-| `AI_CHAT_PROVIDER` | for a real agent | `none` (default), `openai` (Google Gemini, free tier) or `anthropic`. Compose passes it for Gemini; Anthropic still needs the override in section 6. |
-| `GEMINI_API_KEY` | with `openai` | Free key from https://aistudio.google.com/apikey. Put it in `.env` only. |
-| `GEMINI_MODEL` | no | Default `gemini-2.5-flash`. Used by the agent and extraction. |
+| `AI_CHAT_PROVIDER` | for a real agent | `none` (default), `openai` (any OpenAI-compatible provider, default Groq free tier) or `anthropic`. Compose passes it; Anthropic still needs the override in section 6. |
+| `OPENAI_API_KEY` | with `openai` | Provider key, e.g. free Groq key from https://console.groq.com/keys. Put it in `.env` only. |
+| `OPENAI_BASE_URL`, `OPENAI_MODEL` | no | Defaults `https://api.groq.com/openai/v1`, `llama-3.3-70b-versatile`. Used by the agent and extraction. |
 | `ANTHROPIC_API_KEY` | with `anthropic` | See section 6. |
 | `AI_EXTRACTION_MODEL` | no | Default `claude-haiku-5-5`. Used by the agent too, not only extraction. |
 | `AI_TIMEOUT` | no | Per model call, default `30s`. |
@@ -150,20 +150,25 @@ $appts = @(Get-Api "/appointments?from=$from&to=$to" $h); "tomorrow: $($appts.Co
 
 ## 6. Real model (agent runs)
 
-### Google Gemini (free tier)
+### Free: any OpenAI-compatible provider (default Groq)
 
-1. Get a free key at https://aistudio.google.com/apikey.
+1. Get a free key, e.g. Groq at https://console.groq.com/keys.
 2. Add to `.env` (ignored by git, never commit it):
 
    ```
    AI_CHAT_PROVIDER=openai
-   GEMINI_API_KEY=<your key>
+   OPENAI_API_KEY=<your key>
+   # Only for a provider other than Groq:
+   # OPENAI_BASE_URL=http://host.docker.internal:31415/v1   (e.g. a local router on the host)
+   # OPENAI_MODEL=<a model that provider serves>
    ```
 
 3. Recreate the API: `$env:SPRING_PROFILES_ACTIVE = 'dev,demo'; docker compose up -d api`.
 4. Start and poll a run as in step 4 below.
 
-Gemini is reached through its OpenAI-compatible endpoint (`spring.ai.openai.*` in `application.yml`). If `gemini-2.5-flash` is retired, set `GEMINI_MODEL` to a current free model (list: `GET https://generativelanguage.googleapis.com/v1beta/openai/models` with `Authorization: Bearer <key>`). Free-tier limits are per minute and per day; a whole-clinic run makes many calls. On the free tier Google may use prompts to improve its products: synthetic data only. To turn the model off again, remove the two lines and recreate the API.
+`spring.ai.openai.*` in `application.yml` holds the endpoint; the client appends `/chat/completions` to `OPENAI_BASE_URL`. The model must support tool calling. Free tiers limit tokens per minute and per day; a whole-clinic run makes many calls. Free providers may keep or train on prompts: synthetic data only. To turn the model off again, remove the lines and recreate the API.
+
+**Gemini does not work here (checked 2026-11-27).** New keys only get Gemini 3, which requires its `thought_signature` to be sent back with every tool call; Spring AI 1.0.3's OpenAI client drops it, so the agent fails on its second model call with HTTP 400.
 
 ### Anthropic
 
@@ -249,7 +254,7 @@ Found on 2026-11-19. None was fixed (no application code changed).
 | # | Issue | Impact | Evidence |
 | --- | --- | --- | --- |
 | K1 | No Swagger / OpenAPI (no springdoc dependency) | No interactive API explorer; use `docs/api/` | `/v3/api-docs` 404 (run) |
-| K2 | Fixed: Compose now passes `AI_CHAT_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`. Anthropic's key still needs the section 6 override | — | compose file |
+| K2 | Fixed: Compose now passes `AI_CHAT_PROVIDER` and `OPENAI_*`. Anthropic's key still needs the section 6 override | — | compose file |
 | K3 | Fixed: `.env.example` lists the variables the code reads | — | `.env.example` |
 | K4 | Compose default profile is `dev`; demo data needs `dev,demo` and is re-anchored only when the API starts with `demo` | Without it, "tomorrow" is empty or stale (found stale: 9–18 Nov) | run |
 | K5 | Demo seed has no requirement rules and no documents | Readiness only shows built-ins as `NEEDS_REVIEW`; no `MISSING`, so the agent creates no follow-ups until a manager adds a rule | run (rules = 0) |

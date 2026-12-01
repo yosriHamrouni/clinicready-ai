@@ -78,7 +78,7 @@
             <artifactId>spring-ai-starter-model-anthropic</artifactId>
         </dependency>
         <dependency>
-            <!-- OpenAI-compatible client, pointed at Google Gemini's free tier (AI_CHAT_PROVIDER=openai). -->
+            <!-- OpenAI-compatible client, used for Groq's free tier by default (AI_CHAT_PROVIDER=openai). -->
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-openai</artifactId>
         </dependency>
