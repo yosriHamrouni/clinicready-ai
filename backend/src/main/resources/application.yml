@@ -31,7 +31,7 @@ spring:
     model:
       # "none" keeps the model off (no API key needed, e.g. in tests): documents are then left
       # unclassified. Set AI_CHAT_PROVIDER=anthropic and ANTHROPIC_API_KEY to enable extraction,
-      # or AI_CHAT_PROVIDER=openai and OPENAI_API_KEY for any OpenAI-compatible provider (default: Groq, free).
+      # or AI_CHAT_PROVIDER=openai and OPENAI_API_KEY for any OpenAI-compatible provider (default: Gemini, free tier).
       chat: ${AI_CHAT_PROVIDER:none}
       # The OpenAI starter also brings these; they are unused and would demand a key at startup.
       embedding: none
@@ -40,14 +40,14 @@ spring:
       audio.transcription: none
       moderation: none
     openai:
-      # Any OpenAI-compatible provider. Default: Groq's free tier (key: https://console.groq.com/keys).
-      # Gemini 3 does not work here: it needs thought_signature echoed back on tool calls, which this client drops.
-      base-url: ${OPENAI_BASE_URL:https://api.groq.com/openai/v1}
+      # Any OpenAI-compatible provider. Default: Google Gemini's free tier (key: https://aistudio.google.com/apikey).
+      # Gemini 3 needs its thought_signature echoed back on tool calls: see ThoughtSignatureInterceptor.
+      base-url: ${OPENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
       api-key: ${OPENAI_API_KEY:}
       chat:
         completions-path: /chat/completions
         options:
-          model: ${OPENAI_MODEL:llama-3.3-70b-versatile}
+          model: ${OPENAI_MODEL:gemini-3.5-flash-lite}
           temperature: 0.0
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}

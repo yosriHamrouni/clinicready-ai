@@ -32,9 +32,9 @@ Commands marked **not run** come from the repository but were not executed in th
 | `POSTGRES_PORT` | if 5432 is taken | This machine runs a native PostgreSQL on 5432, so `.env` uses `5433`. |
 | `API_PORT`, `FRONTEND_PORT` | no | 8080, 3000. |
 | `SPRING_PROFILES_ACTIVE` | no | Compose default is `dev`. Use `dev,demo` for demo data. |
-| `AI_CHAT_PROVIDER` | for a real agent | `none` (default), `openai` (any OpenAI-compatible provider, default Groq free tier) or `anthropic`. Compose passes it; Anthropic still needs the override in section 6. |
-| `OPENAI_API_KEY` | with `openai` | Provider key, e.g. free Groq key from https://console.groq.com/keys. Put it in `.env` only. |
-| `OPENAI_BASE_URL`, `OPENAI_MODEL` | no | Defaults `https://api.groq.com/openai/v1`, `llama-3.3-70b-versatile`. Used by the agent and extraction. |
+| `AI_CHAT_PROVIDER` | for a real agent | `none` (default), `openai` (any OpenAI-compatible provider, default Google Gemini free tier) or `anthropic`. Compose passes it; Anthropic still needs the override in section 6. |
+| `OPENAI_API_KEY` | with `openai` | Provider key, e.g. free Gemini key from https://aistudio.google.com/apikey. Put it in `.env` only. |
+| `OPENAI_BASE_URL`, `OPENAI_MODEL` | no | Defaults `https://generativelanguage.googleapis.com/v1beta/openai`, `gemini-3.5-flash-lite`. Used by the agent and extraction. |
 | `ANTHROPIC_API_KEY` | with `anthropic` | See section 6. |
 | `AI_EXTRACTION_MODEL` | no | Default `claude-haiku-5-5`. Used by the agent too, not only extraction. |
 | `AI_TIMEOUT` | no | Per model call, default `30s`. |
@@ -150,15 +150,15 @@ $appts = @(Get-Api "/appointments?from=$from&to=$to" $h); "tomorrow: $($appts.Co
 
 ## 6. Real model (agent runs)
 
-### Free: any OpenAI-compatible provider (default Groq)
+### Free: Google Gemini (default) or any OpenAI-compatible provider
 
-1. Get a free key, e.g. Groq at https://console.groq.com/keys.
+1. Get a free Gemini key at https://aistudio.google.com/apikey.
 2. Add to `.env` (ignored by git, never commit it):
 
    ```
    AI_CHAT_PROVIDER=openai
    OPENAI_API_KEY=<your key>
-   # Only for a provider other than Groq:
+   # Only for a provider other than Gemini:
    # OPENAI_BASE_URL=http://host.docker.internal:31415/v1   (e.g. a local router on the host)
    # OPENAI_MODEL=<a model that provider serves>
    ```
@@ -168,7 +168,7 @@ $appts = @(Get-Api "/appointments?from=$from&to=$to" $h); "tomorrow: $($appts.Co
 
 `spring.ai.openai.*` in `application.yml` holds the endpoint; the client appends `/chat/completions` to `OPENAI_BASE_URL`. The model must support tool calling. Free tiers limit tokens per minute and per day; a whole-clinic run makes many calls. Free providers may keep or train on prompts: synthetic data only. To turn the model off again, remove the lines and recreate the API.
 
-**Gemini does not work here (checked 2026-11-27).** New keys only get Gemini 3, which requires its `thought_signature` to be sent back with every tool call; Spring AI 1.0.3's OpenAI client drops it, so the agent fails on its second model call with HTTP 400.
+**Gemini 3 and tool calls (checked 2026-12-01).** Gemini 3 requires the `thought_signature` of each tool call to be sent back. Spring AI 1.0.3's OpenAI client drops it, so `ThoughtSignatureInterceptor` restores it. `gemini-3.5-flash-lite` completed four real agent runs in 5 to 7 s each; `gemini-3.8-flash` did not answer within 60 s.
 
 ### Anthropic
 
