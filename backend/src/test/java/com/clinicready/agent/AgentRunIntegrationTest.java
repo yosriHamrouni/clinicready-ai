@@ -228,7 +228,7 @@ class AgentRunIntegrationTest {
     }
 
     private static String args(UUID appointment) {
-        return "{\"appointmentId\":\"" + appointment + "\"}";
+        return "{\"appointmentIds\":[\"" + appointment + "\"]}";
     }
 
     private record User(UUID id, UUID clinic, Role role, UUID practitionerId) {

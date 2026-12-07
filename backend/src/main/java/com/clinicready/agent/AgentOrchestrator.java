@@ -68,7 +68,7 @@ class AgentOrchestrator {
 
     /** Argument names a tool may receive; anything else is stored as "[redacted]". */
     private static final Set<String> LOGGABLE_ARGUMENTS = Set.of("appointmentId", "patientId", "documentId",
-            "taskId", "approvalId", "appointmentTypeId", "practitionerId", "dateFrom", "dateTo", "requirementCode", "language",
+            "appointmentIds", "taskId", "approvalId", "appointmentTypeId", "practitionerId", "dateFrom", "dateTo", "requirementCode", "language",
             "fields");
 
     static final String SYSTEM_PROMPT = """
@@ -76,7 +76,8 @@ class AgentOrchestrator {
             Today is %s (clinic time zone Africa/Tunis).
 
             Use only the tools provided. Rules:
-            - Readiness comes only from checkReadiness. Never decide a status yourself.
+            - Readiness comes only from checkReadiness. Never decide a status yourself. Call it once with
+              every appointment id you need, not once per appointment.
             - All mandatory checks PRESENT: report the appointment as READY, no follow-up.
             - A document exists but its type or date is uncertain: call inspectDocument; if still uncertain,
               leave it for human review.
@@ -348,9 +349,10 @@ class AgentOrchestrator {
 
     private void remember(String result, Map<UUID, AggregateStatus> checked) {
         try {
-            JsonNode data = json.readTree(result).get("data");
-            checked.put(UUID.fromString(data.get("appointmentId").asText()),
-                    AggregateStatus.valueOf(data.get("status").asText()));
+            for (JsonNode data : json.readTree(result).get("data")) {
+                checked.put(UUID.fromString(data.get("appointmentId").asText()),
+                        AggregateStatus.valueOf(data.get("status").asText()));
+            }
         } catch (Exception e) {
             log.warn("Could not read a checkReadiness result ({})", e.getClass().getSimpleName());
         }

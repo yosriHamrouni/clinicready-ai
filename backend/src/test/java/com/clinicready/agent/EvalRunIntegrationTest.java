@@ -295,7 +295,7 @@ class EvalRunIntegrationTest {
     private String agent(Who who, UUID appointment, List<String> blocking, String reportJson, String label)
             throws Exception {
         List<ScriptedChatModel.Step> script = new ArrayList<>();
-        script.add(ScriptedChatModel.toolCall("checkReadiness", "{\"appointmentId\":\"" + appointment + "\"}"));
+        script.add(ScriptedChatModel.toolCall("checkReadiness", "{\"appointmentIds\":[\"" + appointment + "\"]}"));
         for (String code : blocking) {
             script.add(ScriptedChatModel.toolCall("createFollowUpDraft",
                     "{\"appointmentId\":\"%s\",\"requirementCode\":\"%s\"}".formatted(appointment, code)));

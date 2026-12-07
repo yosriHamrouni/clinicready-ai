@@ -65,7 +65,7 @@ class AgentToolsIntegrationTest {
 
         ToolCallback check = callbacks.stream().filter(c -> c.getToolDefinition().name().equals("checkReadiness"))
                 .findFirst().orElseThrow();
-        String out = check.call("{\"appointmentId\":\"" + f.ownAppointment + "\"}");
+        String out = check.call("{\"appointmentIds\":[\"" + f.ownAppointment + "\"]}");
         assertThat(out).contains("\"status\":\"OK\"").contains(f.ownAppointment.toString());
     }
 
@@ -131,16 +131,22 @@ class AgentToolsIntegrationTest {
     void checkReadinessRunsTheEngineForVisibleAppointmentsOnly() {
         Fixture f = fixture();
         actAs(f.practitioner);
-        ToolResult<AgentTools.Readiness> result = tools.checkReadiness(f.ownAppointment.toString());
+        String own = f.ownAppointment.toString();
+        ToolResult<List<AgentTools.Readiness>> result = tools.checkReadiness(List.of(own, own));
         assertThat(result.status()).isEqualTo(ToolStatus.OK);
-        assertThat(result.data().status()).isEqualTo(AggregateStatus.NEEDS_REVIEW);
-        assertThat(result.data().checks()).extracting(AgentTools.ReadinessCheckResult::requirementCode)
+        assertThat(result.data()).as("duplicate ids checked once").hasSize(1);
+        AgentTools.Readiness r = result.data().get(0);
+        assertThat(r.status()).isEqualTo(AggregateStatus.NEEDS_REVIEW);
+        assertThat(r.checks()).extracting(AgentTools.ReadinessCheckResult::requirementCode)
                 .containsExactly("CONSENT_FORM", "EXPECTED_EXAMINATIONS", "ADVANCE_PAYMENT");
-        assertThat(result.data().checks().get(0).evidenceDocumentIds()).containsExactly(f.document);
+        assertThat(r.checks().get(0).evidenceDocumentIds()).containsExactly(f.document);
 
-        assertThat(tools.checkReadiness(f.otherAppointment.toString()).status()).isEqualTo(ToolStatus.NOT_FOUND);
+        assertThat(tools.checkReadiness(List.of(own, f.otherAppointment.toString())).status())
+                .as("one invisible id refuses the batch").isEqualTo(ToolStatus.NOT_FOUND);
+        assertThat(tools.checkReadiness(List.of()).status()).isEqualTo(ToolStatus.INVALID_INPUT);
+        assertThat(tools.checkReadiness(List.of("not-a-uuid")).status()).isEqualTo(ToolStatus.INVALID_INPUT);
         actAs(f.stranger);
-        assertThat(tools.checkReadiness(f.ownAppointment.toString()).status()).isEqualTo(ToolStatus.NOT_FOUND);
+        assertThat(tools.checkReadiness(List.of(own)).status()).isEqualTo(ToolStatus.NOT_FOUND);
     }
 
     @Test
@@ -205,7 +211,7 @@ class AgentToolsIntegrationTest {
 
         assertThat(tools.createFollowUpDraft(appointment, "EXPECTED_EXAMINATIONS", null).status())
                 .as("no readiness result yet").isEqualTo(ToolStatus.INVALID_INPUT);
-        tools.checkReadiness(appointment);
+        tools.checkReadiness(List.of(appointment));
         entityManager.flush();
         Timestamp evaluatedAt = jdbc.queryForObject(
                 "SELECT evaluated_at FROM readiness_result WHERE appointment_id = ?", Timestamp.class, f.ownAppointment);

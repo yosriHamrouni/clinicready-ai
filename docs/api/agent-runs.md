@@ -35,7 +35,7 @@ Body: `{ "request": "Prepare tomorrow's appointments for Dr. Ben Salem" }` (1 to
   "completionTokens": 20,
   "createdAt": "…", "startedAt": "…", "finishedAt": "…",
   "actions": [
-    { "seq": 1, "tool": "checkReadiness", "arguments": { "appointmentId": "…" }, "resultStatus": "OK",
+    { "seq": 1, "tool": "checkReadiness", "arguments": { "appointmentIds": ["…"] }, "resultStatus": "OK",
       "latencyMs": 12, "tokens": 15, "at": "…" }
   ]
 }

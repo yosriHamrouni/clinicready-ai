@@ -184,16 +184,25 @@ public class AgentTools {
                 .map(this::patientDocument).toList());
     }
 
+    /** Appointments one checkReadiness call may cover; keeps one tool result a reasonable size. */
+    static final int MAX_READINESS_BATCH = 50;
+
     @Tool(name = "checkReadiness", description = """
-            Runs the deterministic readiness checks of one appointment now and returns the aggregate status \
-            (INCOMPLETE, NEEDS_REVIEW, READY) and one result per requirement with its evidence document ids. \
-            READY is administrative only: not a medical decision, not guaranteed coverage.""")
-    public ToolResult<Readiness> checkReadiness(@ToolParam(description = "appointment id (UUID)") String appointmentId) {
-        UUID appointment = uuid(appointmentId);
-        if (appointment == null) {
-            return ToolResult.invalid("appointmentId must be a UUID");
+            Runs the deterministic readiness checks of up to 50 appointments now. Pass every appointment id \
+            in one call. Returns, per appointment, the aggregate status (INCOMPLETE, NEEDS_REVIEW, READY) and \
+            one result per requirement with its evidence document ids. READY is administrative only: not a \
+            medical decision, not guaranteed coverage.""")
+    public ToolResult<List<Readiness>> checkReadiness(
+            @ToolParam(description = "appointment ids (UUIDs), at most 50") List<String> appointmentIds) {
+        if (appointmentIds == null || appointmentIds.isEmpty() || appointmentIds.size() > MAX_READINESS_BATCH) {
+            return ToolResult.invalid("appointmentIds must list 1 to " + MAX_READINESS_BATCH + " UUIDs");
         }
-        return call("checkReadiness", () -> readinessOf(readiness.run(appointment)));
+        List<UUID> ids = appointmentIds.stream().map(AgentTools::uuid).toList();
+        if (ids.contains(null)) {
+            return ToolResult.invalid("appointmentIds must be UUIDs");
+        }
+        // One id the caller cannot see refuses the whole call (NOT_FOUND), as for a single id.
+        return call("checkReadiness", () -> ids.stream().distinct().map(id -> readinessOf(readiness.run(id))).toList());
     }
 
     @Tool(name = "getFollowUpStatus", description = """

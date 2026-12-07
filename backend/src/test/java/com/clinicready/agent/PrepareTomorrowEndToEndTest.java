@@ -46,6 +46,9 @@ import com.jayway.jsonpath.JsonPath;
 @ActiveProfiles({"demo", StubAiConfig.PROFILE})
 class PrepareTomorrowEndToEndTest {
 
+    /** The scripted run: list the day, one readiness batch for all of it, one draft. */
+    private static final int TOOL_CALLS = 3;
+
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -82,7 +85,7 @@ class PrepareTomorrowEndToEndTest {
                 .filter(a -> a.practitionerId().equals(drX))
                 .filter(a -> a.startsAt().atZoneSameInstant(DemoDataGenerator.CLINIC_ZONE).toLocalDate().equals(tomorrow))
                 .toList();
-        assertThat(targets).isNotEmpty().hasSizeLessThanOrEqualTo(13); // 1 list + n checks + 1 draft <= 15 calls
+        assertThat(targets).isNotEmpty();
         DemoData.Appointment first = targets.get(0);
 
         // The manager requires a consent form for the first appointment's type.
@@ -97,10 +100,12 @@ class PrepareTomorrowEndToEndTest {
         List<ScriptedChatModel.Step> script = new ArrayList<>();
         script.add(ScriptedChatModel.toolCall("getUpcomingAppointments",
                 "{\"practitionerId\":\"%s\",\"dateFrom\":\"%s\",\"dateTo\":\"%s\"}".formatted(drX, tomorrow, tomorrow)));
+        // One checkReadiness call for the whole day, as the system prompt asks.
+        script.add(ScriptedChatModel.toolCall("checkReadiness", json.writeValueAsString(
+                Map.of("appointmentIds", targets.stream().map(a -> a.id().toString()).toList()))));
         List<Map<String, Object>> reported = new ArrayList<>();
         for (DemoData.Appointment a : targets) {
             ReadinessResponse r = readiness.run(a.id());
-            script.add(ScriptedChatModel.toolCall("checkReadiness", "{\"appointmentId\":\"" + a.id() + "\"}"));
             List<Map<String, Object>> findings = new ArrayList<>();
             for (ReadinessCheckResponse c : r.checks()) {
                 if (c.mandatory() && c.applicable() && c.status() != CheckStatus.PRESENT) {
@@ -130,7 +135,7 @@ class PrepareTomorrowEndToEndTest {
         UUID runId = UUID.fromString(JsonPath.read(started, "$.runId"));
         String run = awaitFinished(runId, reception, clinic);
         assertThat(JsonPath.<String>read(run, "$.status")).as(run).isEqualTo("SUCCEEDED");
-        assertThat(JsonPath.<Integer>read(run, "$.toolCalls")).isEqualTo(targets.size() + 2);
+        assertThat(JsonPath.<Integer>read(run, "$.toolCalls")).isEqualTo(TOOL_CALLS);
         assertThat(JsonPath.<Integer>read(run, "$.report.counts.incomplete")
                 + JsonPath.<Integer>read(run, "$.report.counts.needsReview")
                 + JsonPath.<Integer>read(run, "$.report.counts.ready")).isEqualTo(targets.size());
@@ -166,7 +171,7 @@ class PrepareTomorrowEndToEndTest {
         assertThat(trail).extracting(e -> e.get("actor_user_id")).containsOnly(reception.id());
         assertThat(trail.get(0).get("run_id")).isEqualTo(runId.toString());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_action WHERE run_id = ?", Integer.class, runId))
-                .isEqualTo(targets.size() + 2);
+                .isEqualTo(TOOL_CALLS);
 
         // The run itself is audited, and every change it made carries its id.
         assertThat(jdbc.queryForObject(
@@ -177,7 +182,7 @@ class PrepareTomorrowEndToEndTest {
                 runId)).isEqualTo(1);
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM audit_event WHERE run_id = ? AND action = 'AGENT_TOOL_CALLED'", Integer.class,
-                runId)).isEqualTo(targets.size() + 2);
+                runId)).isEqualTo(TOOL_CALLS);
         assertThat(jdbc.queryForObject(
                 "SELECT run_id FROM audit_event WHERE entity_id = ? AND action = 'FOLLOW_UP_TASK_CREATED'",
                 UUID.class, task)).isEqualTo(runId);
@@ -187,7 +192,7 @@ class PrepareTomorrowEndToEndTest {
         String viaApi = mvc.perform(get("/api/v1/audit-events").param("runId", runId.toString())
                         .with(as(manager, clinic)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(JsonPath.<Integer>read(viaApi, "$.total")).isEqualTo(targets.size() + 2 + 2 + 1);
+        assertThat(JsonPath.<Integer>read(viaApi, "$.total")).isEqualTo(TOOL_CALLS + 2 + 1);
     }
 
     private String awaitFinished(UUID runId, DemoData.User user, UUID clinic) throws Exception {
