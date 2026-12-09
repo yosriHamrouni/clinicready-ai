@@ -34,7 +34,7 @@ All tools take string arguments (a bad id or date is `INVALID_INPUT`, not an exc
 | `getAppointmentRequirements` | `appointmentTypeId` | `[{requirementCode, category, mandatory, validityDays, needsVerification}]` incl. `EXPECTED_EXAMINATIONS`, `ADVANCE_PAYMENT` | read |
 | `listPatientDocuments` | `patientId` | `[{documentId, category, version, docDate, extractionStatus, confidence, needsReview}]` | read |
 | `inspectDocument` | `documentId`, `fields[]` ⊆ category, documentDate, expiryDate, issuer | `{documentId, declaredCategory, extractionStatus, fields[{field, value, source, confidence}], evidence{documentId, version, model, observedAt}}`; `ERROR` when the text or AI extraction failed | read |
-| `checkReadiness` | `appointmentId` | `{appointmentId, status, checks[{requirementCode, mandatory, status, evidenceDocumentIds, reason, requiresHumanReview}]}` | read (recalculates, idempotent) |
+| `checkReadiness` | `appointmentIds` (1 to 50; one call per day, not per appointment) | `[{appointmentId, status, checks[{requirementCode, mandatory, status, evidenceDocumentIds, reason, requiresHumanReview}]}]` | read (recalculates, idempotent) |
 | `getFollowUpStatus` | `taskId` or `appointmentId` | `{tasks[{taskId, appointmentId, requirementCode, status, createdAt}]}` | read |
 | `createFollowUpDraft` | `appointmentId`, `requirementCode`, `language?` | `{taskId, status: AWAITING_APPROVAL, outcome: CREATED or EXISTING}` | draft write, idempotent |
 | `submitApprovedAction` | `taskId`, `approvalId` | `{taskId, status: DELIVERED, outcome: EXECUTED}`; `CONFLICT` without a valid approval | controlled write |
@@ -57,9 +57,8 @@ Illustrative runs in the exact shapes `GET /agent-runs/{id}` returns; ids are sh
 | # | Tool | Arguments | Result |
 | --- | --- | --- | --- |
 | 1 | `getUpcomingAppointments` | `{practitionerId: "9a2d…", dateFrom: "2026-11-18", dateTo: "2026-11-18"}` | `OK`: 2 appointments, `P-0007` and `P-0019` |
-| 2 | `checkReadiness` | `{appointmentId: "c0de…"}` | `OK`: `INCOMPLETE`; CONSENT_FORM `MISSING`, EXPECTED_EXAMINATIONS `NEEDS_REVIEW`, ADVANCE_PAYMENT `NEEDS_REVIEW` |
-| 3 | `checkReadiness` | `{appointmentId: "f00d…"}` | `OK`: `NEEDS_REVIEW`; EXPECTED_EXAMINATIONS and ADVANCE_PAYMENT `NEEDS_REVIEW` |
-| 4 | `createFollowUpDraft` | `{appointmentId: "c0de…", requirementCode: "CONSENT_FORM"}` | `OK`: task `7a11…`, `AWAITING_APPROVAL`, `CREATED` |
+| 2 | `checkReadiness` | `{appointmentIds: ["c0de…", "f00d…"]}` | `OK`: `c0de…` `INCOMPLETE` (CONSENT_FORM `MISSING`, EXPECTED_EXAMINATIONS and ADVANCE_PAYMENT `NEEDS_REVIEW`); `f00d…` `NEEDS_REVIEW` (EXPECTED_EXAMINATIONS and ADVANCE_PAYMENT `NEEDS_REVIEW`) |
+| 3 | `createFollowUpDraft` | `{appointmentId: "c0de…", requirementCode: "CONSENT_FORM"}` | `OK`: task `7a11…`, `AWAITING_APPROVAL`, `CREATED` |
 
 Final report (validated, cross-checked): `counts {ready: 0, needsReview: 1, incomplete: 1}`, status `SUCCEEDED`. Then a receptionist approves task `7a11…` and marks it delivered: readiness is re-checked (CONSENT_FORM still `MISSING` until the form arrives), and the audit trail reads `FOLLOW_UP_TASK_CREATED` (with the run id), `_APPROVED`, `_DELIVERED`.
 
