@@ -99,7 +99,7 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-2">
       {/* Brand panel (desktop only) */}
-      <aside className="hidden flex-col justify-between bg-gradient-to-br from-teal-900 to-teal-700 p-12 text-white lg:flex">
+      <aside className="hidden flex-col justify-between bg-primary p-12 text-white lg:flex">
         <Brand inverted />
         <div className="max-w-md">
           <p className="text-3xl font-semibold leading-tight">{strings.app.tagline}</p>
@@ -139,7 +139,7 @@ export function LoginPage() {
                   ref={alertRef}
                   role="alert"
                   tabIndex={-1}
-                  className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800"
+                  className="flex items-start gap-2 rounded-md border border-transparent bg-destructive-soft text-destructive px-3 py-3 text-sm text-destructive"
                 >
                   <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{formError}</span>
@@ -208,7 +208,7 @@ export function LoginPage() {
                   </Button>
                 </div>
                 {capsLock && (
-                  <p id="caps-warning" className="flex items-center gap-1 text-sm text-amber-900">
+                  <p id="caps-warning" className="flex items-center gap-1 text-sm text-todo">
                     <TriangleAlert className="h-4 w-4" aria-hidden="true" />
                     {strings.login.capsLock}
                   </p>

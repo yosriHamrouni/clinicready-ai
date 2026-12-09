@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { strings } from '../lib/strings';
 import { cn } from '../lib/utils';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../components/ui/sheet';
 import { TooltipProvider } from '../components/ui/tooltip';
 import { Brand } from './Brand';
@@ -118,19 +117,6 @@ export function AppLayout() {
         {/* Tablet / desktop header */}
         <header className="sticky top-0 z-20 hidden h-16 items-center gap-4 border-b border-border bg-card px-6 md:flex lg:px-8">
           <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{pageTitle}</p>
-          <div className="relative w-full max-w-xs">
-            <Search
-              className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              disabled
-              type="search"
-              className="ps-9"
-              placeholder={strings.header.searchSoon}
-              aria-label={strings.header.search}
-            />
-          </div>
           <UserMenu />
         </header>
 

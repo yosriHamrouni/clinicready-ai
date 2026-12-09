@@ -1,27 +1,39 @@
-/* Design tokens (HSL channels, consumed by tailwind.config.ts). */
+/* Design tokens (HSL channels, consumed by tailwind.config.ts).
+   Direction: Calm, a well-kept office, never medical. See docs/design/POINT_OF_VIEW.md.
+   Tune by eye in dev with ?tune (src/dev/TokenTuner.tsx), then copy values back here. */
 :root {
-  /* Surfaces */
-  --background: 210 40% 98%; /* slate-50 */
-  --foreground: 222 47% 11%; /* slate-900 */
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --muted: 210 40% 96%; /* slate-100 */
-  --muted-foreground: 215 19% 35%; /* slate-600, AA on white and slate-50 */
+  /* Surfaces: warm paper and ink */
+  --background: 40 23% 97%;
+  --foreground: 220 20% 16%;
+  --card: 40 33% 99%;
+  --card-foreground: 220 20% 16%;
+  --muted: 40 16% 93%;
+  --muted-foreground: 220 9% 38%; /* AA on card and background */
 
-  /* Brand: calm medical teal (white text = 5.5:1) */
-  --primary: 175 77% 26%;
+  /* Brand: quiet ink (white text >= 10:1) */
+  --primary: 222 30% 26%;
   --primary-foreground: 0 0% 100%;
-  --primary-soft: 174 60% 95%;
-  --accent: 210 40% 96%;
-  --accent-foreground: 222 47% 11%;
+  --primary-soft: 222 25% 94%;
+  --accent: 40 16% 93%;
+  --accent-foreground: 220 20% 16%;
 
   /* Lines */
-  --border: 214 32% 91%; /* slate-200, decorative dividers */
-  --input: 215 16% 47%; /* slate-500, >= 3:1 control boundary */
-  --ring: 175 77% 26%;
+  --border: 40 12% 87%; /* decorative dividers */
+  --input: 220 8% 50%; /* >= 3:1 control boundary */
+  --ring: 222 30% 26%;
 
-  --destructive: 0 70% 35%;
+  /* Red only for failures and real blockers */
+  --destructive: 4 60% 38%;
   --destructive-foreground: 0 0% 100%;
+  --destructive-soft: 4 50% 95%;
+
+  /* Status: text colour on its soft background, all AA */
+  --ready: 145 25% 28%;
+  --ready-soft: 140 22% 93%;
+  --todo: 30 65% 28%; /* missing / needs review: a task, not an alarm */
+  --todo-soft: 38 60% 92%;
+  --info: 222 30% 32%;
+  --info-soft: 222 25% 94%;
 
   /* Radii: 8px cards, 6px inputs */
   --radius: 0.5rem;

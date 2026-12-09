@@ -45,7 +45,17 @@ describe('frenchReason', () => {
   });
 
   it('leaves text it does not know unchanged, so nothing is hidden', () => {
-    expect(frenchReason('Something the backend added later')).toBe('Something the backend added later');
+    expect(frenchReason('Something the backend added later')).toBe(
+      'Something the backend added later',
+    );
     expect(frenchReason('Déjà en français')).toBe('Déjà en français');
+  });
+
+  it('still names document categories in a sentence it does not know', () => {
+    expect(
+      frenchReason('CONSENT_FORM document is password-protected and could not be opened'),
+    ).toBe('« Formulaire de consentement » document is password-protected and could not be opened');
+    // Codes that are not categories stay as they are.
+    expect(frenchReason('Retry after HTTP_TIMEOUT')).toBe('Retry after HTTP_TIMEOUT');
   });
 });

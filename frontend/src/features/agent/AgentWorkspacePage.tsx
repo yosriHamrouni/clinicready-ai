@@ -129,9 +129,9 @@ function RunView({ runId }: { runId: string }) {
           <Badge
             role="status"
             className={cn(
-              r.status === 'SUCCEEDED' && 'border-green-200 bg-green-50 text-green-800',
-              stopped && 'border-red-200 bg-red-50 text-red-800',
-              !isFinished(r) && 'border-blue-200 bg-blue-50 text-blue-800',
+              r.status === 'SUCCEEDED' && 'border-transparent bg-ready-soft text-ready',
+              stopped && 'border-transparent bg-destructive-soft text-destructive',
+              !isFinished(r) && 'border-transparent bg-info-soft text-info',
             )}
           >
             {t.statuses[r.status]}
@@ -140,8 +140,8 @@ function RunView({ runId }: { runId: string }) {
         <CardContent className="space-y-4">
           <p className="text-sm italic">« {r.request} »</p>
           {stopped && (
-            <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm">
-              <p className="font-semibold text-red-800">{t.statuses[r.status]}</p>
+            <div role="alert" className="rounded-md border border-transparent bg-destructive-soft text-destructive p-3 text-sm">
+              <p className="font-semibold text-destructive">{t.statuses[r.status]}</p>
               {r.statusReason && <p className="mt-1">{frenchReason(r.statusReason)}</p>}
               <p className="mt-1 text-muted-foreground">{t.stoppedHint}</p>
             </div>
@@ -182,8 +182,8 @@ function Timeline({ run }: { run: AgentRun }) {
               <Badge
                 className={
                   a.resultStatus === 'OK'
-                    ? 'border-green-200 bg-green-50 text-green-800'
-                    : 'border-red-200 bg-red-50 text-red-800'
+                    ? 'border-transparent bg-ready-soft text-ready'
+                    : 'border-transparent bg-destructive-soft text-destructive'
                 }
               >
                 {a.resultStatus}
@@ -218,9 +218,9 @@ function Report({ run }: { run: AgentRun }) {
         <dl className="grid grid-cols-3 gap-4 text-center">
           {(
             [
-              [strings.dashboard.kpis.ready, report.counts.ready],
-              [strings.dashboard.kpis.incomplete, report.counts.incomplete],
-              [strings.dashboard.kpis.needsReview, report.counts.needsReview],
+              [strings.aggregate.READY, report.counts.ready],
+              [strings.aggregate.INCOMPLETE, report.counts.incomplete],
+              [strings.aggregate.NEEDS_REVIEW, report.counts.needsReview],
             ] as const
           ).map(([label, n]) => (
             <div key={label} className="rounded-md border border-border p-3">
