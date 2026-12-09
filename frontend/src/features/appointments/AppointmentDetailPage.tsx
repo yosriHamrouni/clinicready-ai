@@ -72,8 +72,11 @@ function AppointmentDetail({ appointment: a }: { appointment: Appointment }) {
         actions={<AppointmentStatusBadge status={a.status} />}
       />
       <p className="text-sm">
-        <Link to={`/patients/${a.patient.id}`} className="text-primary hover:underline">
-          {a.patient.patientRef}
+        <Link
+          to={`/patients/${a.patient.id}`}
+          className="font-medium text-primary underline underline-offset-4 hover:no-underline"
+        >
+          {strings.appointments.patientFile} · {a.patient.patientRef}
         </Link>
       </p>
       <ReadinessPanel appointmentId={a.id} patientId={a.patient.id} canRun={canWrite} />

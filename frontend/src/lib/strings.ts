@@ -67,6 +67,9 @@ const FOLLOW_UP_EXTRA = {
 };
 
 /** All UI strings (French), centralized for review and future i18n. */
+/** "1 200" with the French thousands separator. */
+const count = (n: number) => n.toLocaleString('fr-FR');
+
 export const strings = {
   app: { name: 'ClinicReady', tagline: 'Préparez chaque dossier patient avant le rendez-vous' },
   a11y: {
@@ -109,13 +112,25 @@ export const strings = {
     title: 'Tableau de bord',
     description: "Vue d'ensemble de la préparation des dossiers avant rendez-vous.",
     cta: 'Préparer les rendez-vous',
-    kpis: {
-      upcoming: 'Rendez-vous à venir',
-      ready: 'Dossiers prêts',
-      incomplete: 'Dossiers incomplets',
-      needsReview: 'À vérifier',
-      pendingFollowUps: 'Suivis en attente',
+    summaryLabel: 'Résumé de la période',
+    summary: {
+      none: 'Aucun rendez-vous sur cette période.',
+      allReady: (n: number) =>
+        n === 1 ? 'Le dossier du rendez-vous est prêt.' : `Les ${n} dossiers sont prêts.`,
+      some: (total: number, ready: number, left: number) =>
+        `${total} rendez-vous · ${ready} ${ready > 1 ? 'prêts' : 'prêt'} · ${left} à compléter`,
+      followUps: (n: number) => (n === 1 ? '1 relance en attente' : `${n} relances en attente`),
+      partial: (total: number) => ` (premiers affichés, sur ${count(total)})`,
+      failed: (n: number) => (n === 1 ? '1 non chargé' : `${n} non chargés`),
+      noneHint: 'Changez la période ou créez un rendez-vous.',
     },
+    groups: { todo: 'À compléter', ready: 'Prêts' },
+    allDocumentsHere: 'Tous les documents sont là.',
+    notLoaded: 'Non chargé',
+    retry: 'Réessayer',
+    showMore: (n: number) => `Afficher ${count(n)} de plus`,
+    filters: 'Filtres',
+    emptyHint: "Changez les filtres pour voir d'autres rendez-vous.",
     from: 'À partir du',
     days: 'Période',
     dayCount: (n: number) => (n === 1 ? '1 jour' : `${n} jours`),
@@ -145,6 +160,10 @@ export const strings = {
     nextStep: 'À faire',
     evidence: 'Justificatifs',
     noEvidence: 'Aucun document',
+    uploadAction: 'Téléverser le document',
+    reviewAction: 'Vérifier le document',
+    olderVersions: (n: number) =>
+      n === 1 ? '(+ 1 version précédente)' : `(+ ${n} versions précédentes)`,
     confirmedBy: (name: string, when: string) => `Confirmé par ${name}, ${when}`,
     requirements: {
       DOCUMENT: 'Document',
@@ -183,6 +202,7 @@ export const strings = {
   },
   languages: { FR: 'Français', AR: 'Arabe' } satisfies Record<Language, string>,
   appointments: {
+    patientFile: 'Dossier patient',
     title: 'Rendez-vous',
     description: 'Calendrier des rendez-vous de la clinique.',
     date: 'Date',

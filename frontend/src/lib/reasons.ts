@@ -32,12 +32,13 @@ const DOUBTS: Record<string, string> = {
 };
 
 const FIXED: Record<string, string> = {
-  'Expected examination list not entered yet': "La liste des examens attendus n'est pas encore saisie",
+  'Expected examination list not entered yet':
+    "La liste des examens attendus n'est pas encore saisie",
   'No examination expected': 'Aucun examen attendu',
   'Expected examination list entered': 'Liste des examens attendus saisie',
   'Advance amount not entered yet': "Le montant de l'avance n'est pas encore saisi",
   'No advance required (amount 0)': 'Aucune avance requise (montant 0)',
-  'Advance payment confirmed by staff': "Avance confirmée par le personnel",
+  'Advance payment confirmed by staff': 'Avance confirmée par le personnel',
   'Advance payment confirmation pending': "Confirmation de l'avance en attente",
   'Enter the expected examination list': 'Saisir la liste des examens attendus',
   'Enter the advance amount': "Saisir le montant de l'avance",
@@ -47,7 +48,7 @@ const FIXED: Record<string, string> = {
   'No model is configured': "Aucun modèle n'est configuré",
   'The final report is not valid JSON matching the report schema':
     "Le rapport final n'est pas valide : il ne respecte pas le format attendu",
-  'Interrupted by a server restart': "Interrompue par un redémarrage du serveur",
+  'Interrupted by a server restart': 'Interrompue par un redémarrage du serveur',
   'Too many runs in progress; try again shortly':
     'Trop d’analyses en cours : réessayez dans un instant',
 };
@@ -101,7 +102,10 @@ const RULES: Rule[] = [
     new RegExp(`^Obtain and upload a ${CATS} document$`),
     (m) => `Obtenir et téléverser un document ${categories(m[1])}`,
   ],
-  [new RegExp(`^Obtain a valid ${CATS} document$`), (m) => `Obtenir un document ${categories(m[1])} valide`],
+  [
+    new RegExp(`^Obtain a valid ${CATS} document$`),
+    (m) => `Obtenir un document ${categories(m[1])} valide`,
+  ],
   [
     new RegExp(`^Review the ${CATS} document, then verify or correct it$`),
     (m) => `Vérifier le document ${categories(m[1])}, puis le valider ou le corriger`,
@@ -110,7 +114,10 @@ const RULES: Rule[] = [
     /^Stopped: the run asked for more than (\d+) tool calls$/,
     (m) => `Arrêtée : l'analyse a demandé plus de ${m[1]} appels d'outils`,
   ],
-  [/^Stopped: the run took longer than .+$/, () => "Arrêtée : l'analyse a dépassé le délai autorisé"],
+  [
+    /^Stopped: the run took longer than .+$/,
+    () => "Arrêtée : l'analyse a dépassé le délai autorisé",
+  ],
   [
     /^Stopped: tool (\w+) failed.*$/,
     (m) => `Arrêtée : l'outil ${m[1]} a échoué et l'analyse n'a pas continué`,
@@ -128,5 +135,8 @@ export function frenchReason(text: string): string {
     const match = pattern.exec(text);
     if (match) return build(match);
   }
-  return text;
+  // Unknown sentence: keep its words, but never show a raw category code.
+  return text.replace(/\b[A-Z][A-Z_]+\b/g, (code) =>
+    code in strings.documentCategories ? `« ${label(code)} »` : code,
+  );
 }

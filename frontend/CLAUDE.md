@@ -1,0 +1,3 @@
+- Before any UI work, read `../docs/design/POINT_OF_VIEW.md`. The word is **Calm**; the UI must never look medical.
+- Build new screens by copying the layout of the closest page in `../docs/design/prototype/index.html`. Need a page the prototype lacks? Add it to the prototype first, then build it.
+- Colours come only from `src/styles/tokens.css`; never hard-code a hex or Tailwind palette colour in a component.

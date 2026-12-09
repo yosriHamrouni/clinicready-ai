@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { CircleAlert, CircleCheck, CircleDashed, FileText } from 'lucide-react';
@@ -33,10 +33,10 @@ const MAX_LENGTH = 200;
 const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
 
 const STATUS_TONE: Record<PatientDocument['status'], string> = {
-  UPLOADED: 'border-slate-200 bg-slate-100 text-slate-700',
-  NEEDS_REVIEW: 'border-amber-200 bg-amber-50 text-amber-900',
-  VERIFIED: 'border-green-200 bg-green-50 text-green-800',
-  REJECTED: 'border-red-200 bg-red-50 text-red-800',
+  UPLOADED: 'border-transparent bg-muted text-muted-foreground',
+  NEEDS_REVIEW: 'border-transparent bg-todo-soft text-todo',
+  VERIFIED: 'border-transparent bg-ready-soft text-ready',
+  REJECTED: 'border-transparent bg-destructive-soft text-destructive',
 };
 
 // Icon + text: extraction state is never conveyed by colour alone.
@@ -216,8 +216,17 @@ function UploadForm({
 }) {
   const id = useId();
   const queryClient = useQueryClient();
+  // ?upload=INSURANCE_CARD comes from a missing item on the appointment checklist.
+  const [params] = useSearchParams();
+  const requested = DOCUMENT_CATEGORIES.find((c) => c === params.get('upload'));
+  const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!requested) return;
+    fileInput.current?.scrollIntoView({ block: 'center' });
+    fileInput.current?.focus();
+  }, [requested]);
   const [file, setFile] = useState<File | null>(null);
-  const [category, setCategory] = useState<DocumentCategory | ''>('');
+  const [category, setCategory] = useState<DocumentCategory | ''>(requested ?? '');
   const [source, setSource] = useState<DocumentSource>('STAFF_UPLOAD');
   const [fileInputKey, setFileInputKey] = useState(0); // remount clears the chosen file
   const upload = useMutation({
@@ -250,6 +259,7 @@ function UploadForm({
           <Label htmlFor={`${id}-file`}>{t.upload.file}</Label>
           <Input
             key={fileInputKey}
+            ref={fileInput}
             id={`${id}-file`}
             type="file"
             accept="application/pdf,image/jpeg,image/png"

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { datasetReadiness, mockDataset } from './dataset';
 import type { AgentRun, AuditEvent, FollowUpTask, MessageDraft, Readiness } from '../api/types';
 
 // Synthetic readiness results and follow-up tasks for the mock appointments.
@@ -6,6 +7,9 @@ const NOTICE =
   'Administrative completeness check only. It is not a medical decision and does not guarantee coverage or payment.';
 
 const initialReadiness = (): Map<string, Readiness> =>
+  mockDataset() === 'demo' ? demoReadiness() : datasetReadiness();
+
+const demoReadiness = (): Map<string, Readiness> =>
   new Map([
     [
       'appt-001',
@@ -281,6 +285,9 @@ export const workflowHandlers = [
   }),
 
   http.get('*/appointments/:id/readiness', ({ params }) => {
+    if (String(params.id).endsWith('-error')) {
+      return HttpResponse.json({ code: 'INTERNAL', message: 'Unexpected error' }, { status: 500 });
+    }
     const found = readiness.get(String(params.id));
     return found ? HttpResponse.json(found) : notFound();
   }),
@@ -354,12 +361,15 @@ export const workflowHandlers = [
   }),
 
   http.post('*/follow-up-tasks/:id/approve', async ({ params, request }) => {
-    const comment = ((await request.json().catch(() => ({}))) as { comment?: string }).comment ?? null;
+    const comment =
+      ((await request.json().catch(() => ({}))) as { comment?: string }).comment ?? null;
     return transition(String(params.id), 'AWAITING_APPROVAL', 'APPROVED', comment);
   }),
 
   http.post('*/follow-up-tasks/:id/reject', async ({ params, request }) => {
-    const comment = ((await request.json().catch(() => ({}))) as { comment?: string }).comment?.trim();
+    const comment = (
+      (await request.json().catch(() => ({}))) as { comment?: string }
+    ).comment?.trim();
     if (!comment) {
       return HttpResponse.json(
         { code: 'VALIDATION_ERROR', message: 'A comment is required to reject' },

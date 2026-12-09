@@ -140,7 +140,7 @@ function DraftCard(props: {
               {save.isPending ? t.saving : t.saveDraft}
             </Button>
             {save.isSuccess && text === null && (
-              <span role="status" className="text-sm text-green-800">
+              <span role="status" className="text-sm text-ready">
                 {t.draftSaved}
               </span>
             )}

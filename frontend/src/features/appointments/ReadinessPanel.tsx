@@ -5,7 +5,9 @@ import type { ReadinessCheck } from '../../api/types';
 import { AggregateBadge } from '../../components/AggregateBadge';
 import { StatusBadge } from '../../components/StatusBadge';
 import { frenchReason } from '../../lib/reasons';
-import { Button } from '../../components/ui/button';
+import { checkLabel } from './checkLabel';
+import { Button, buttonVariants } from '../../components/ui/button';
+import { cn } from '../../lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { formatDateTime } from '../../lib/dates';
 import { strings } from '../../lib/strings';
@@ -62,7 +64,8 @@ export function ReadinessPanel({
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              {frenchReason(readiness.data.notice)} · {r.evaluatedAt(formatDateTime(readiness.data.evaluatedAt))}
+              {frenchReason(readiness.data.notice)} ·{' '}
+              {r.evaluatedAt(formatDateTime(readiness.data.evaluatedAt))}
             </p>
             <ul className="divide-y divide-border">
               {readiness.data.checks.map((check, i) => (
@@ -70,6 +73,7 @@ export function ReadinessPanel({
                   key={check.ruleId ?? `${check.requirement}-${i}`}
                   check={check}
                   patientId={patientId}
+                  canAct={canRun}
                 />
               ))}
             </ul>
@@ -80,11 +84,38 @@ export function ReadinessPanel({
   );
 }
 
-function CheckRow({ check, patientId }: { check: ReadinessCheck; patientId: string }) {
-  const label =
-    check.requirement === 'DOCUMENT'
-      ? check.documentCategories.map((c) => strings.documentCategories[c]).join(' / ')
-      : r.requirements[check.requirement];
+function CheckRow({
+  check,
+  patientId,
+  canAct,
+}: {
+  check: ReadinessCheck;
+  patientId: string;
+  canAct: boolean;
+}) {
+  const label = checkLabel(check);
+  // Latest version per category; older versions stay reachable from the patient's documents.
+  const latest = [
+    ...new Map(
+      [...check.documents].sort((a, b) => a.version - b.version).map((d) => [d.category, d]),
+    ).values(),
+  ];
+  const older = check.documents.length - latest.length;
+  // One clear next step: upload what is missing or expired, open what waits for review.
+  const action =
+    !canAct || check.requirement !== 'DOCUMENT'
+      ? null
+      : check.status === 'MISSING' || check.status === 'EXPIRED'
+        ? {
+            to: `/patients/${patientId}?upload=${check.documentCategories[0]}`,
+            text: r.uploadAction,
+          }
+        : check.status === 'NEEDS_REVIEW' && latest.length > 0
+          ? {
+              to: `/patients/${patientId}?document=${latest[latest.length - 1].documentId}`,
+              text: r.reviewAction,
+            }
+          : null;
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -105,7 +136,7 @@ function CheckRow({ check, patientId }: { check: ReadinessCheck; patientId: stri
           {r.evidence} :{' '}
           {check.documents.length === 0
             ? r.noEvidence
-            : check.documents.map((d, i) => (
+            : latest.map((d, i) => (
                 <span key={d.documentId}>
                   {i > 0 && ', '}
                   <Link
@@ -116,7 +147,13 @@ function CheckRow({ check, patientId }: { check: ReadinessCheck; patientId: stri
                   </Link>
                 </span>
               ))}
+          {older > 0 && <span className="text-muted-foreground"> {r.olderVersions(older)}</span>}
         </p>
+      )}
+      {action && (
+        <Link to={action.to} className={cn(buttonVariants({ variant: 'outline' }), 'mt-1')}>
+          {action.text}
+        </Link>
       )}
       {check.confirmations.map((c) => (
         <p key={c.type} className="text-xs text-muted-foreground">

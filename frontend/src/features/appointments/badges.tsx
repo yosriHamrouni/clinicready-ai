@@ -5,10 +5,10 @@ import { cn } from '../../lib/utils';
 import { strings } from '../../lib/strings';
 
 const APPOINTMENT_TONE: Record<AppointmentStatus, string> = {
-  SCHEDULED: 'border-blue-200 bg-blue-50 text-blue-800',
-  COMPLETED: 'border-green-200 bg-green-50 text-green-800',
-  CANCELLED: 'border-slate-200 bg-slate-100 text-slate-700',
-  NO_SHOW: 'border-orange-200 bg-orange-50 text-orange-900',
+  SCHEDULED: 'border-transparent bg-info-soft text-info',
+  COMPLETED: 'border-transparent bg-ready-soft text-ready',
+  CANCELLED: 'border-transparent bg-muted text-muted-foreground',
+  NO_SHOW: 'border-transparent bg-muted text-foreground',
 };
 
 export function AppointmentStatusBadge({ status }: { status: AppointmentStatus }) {
@@ -19,9 +19,9 @@ export function AppointmentStatusBadge({ status }: { status: AppointmentStatus }
 
 // Icon + text: status is never conveyed by colour alone.
 const ITEM = {
-  MISSING: { icon: CircleDashed, tone: 'border-red-200 bg-red-50 text-red-800' },
-  PROVIDED: { icon: CircleDot, tone: 'border-amber-200 bg-amber-50 text-amber-900' },
-  CONFIRMED: { icon: CircleCheck, tone: 'border-green-200 bg-green-50 text-green-800' },
+  MISSING: { icon: CircleDashed, tone: 'border-transparent bg-todo-soft text-todo' },
+  PROVIDED: { icon: CircleDot, tone: 'border-transparent bg-todo-soft text-todo' },
+  CONFIRMED: { icon: CircleCheck, tone: 'border-transparent bg-ready-soft text-ready' },
 } as const;
 
 export function ChecklistItemBadge({

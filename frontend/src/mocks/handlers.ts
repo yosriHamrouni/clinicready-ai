@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { WORST_PRACTITIONERS, datasetAppointments, mockDataset, worstPatients } from './dataset';
 import type {
   AdminDetails,
   AdminDetailsInput,
@@ -83,7 +84,10 @@ export const MOCK_PRACTITIONERS: Practitioner[] = [
   { id: 'prac-002', fullName: 'Dr Leila Test', specialty: 'Radiologie' },
 ];
 
-const initialPatients = (): Patient[] => [
+const initialPatients = (): Patient[] =>
+  mockDataset() === 'demo' ? demoPatients() : worstPatients();
+
+const demoPatients = (): Patient[] => [
   {
     id: 'patient-001',
     patientRef: 'P-0001',
@@ -135,7 +139,10 @@ function mockAppointment(
 
 let patients = initialPatients();
 
-const initialAppointments = (): Appointment[] => [
+const initialAppointments = (): Appointment[] =>
+  mockDataset() === 'demo' ? demoAppointments() : datasetAppointments(mockAppointment, patients);
+
+const demoAppointments = (): Appointment[] => [
   mockAppointment(
     'appt-001',
     patients[0]!,
@@ -431,7 +438,9 @@ export const handlers = [
     return HttpResponse.json(updated);
   }),
 
-  http.get('*/practitioners', () => HttpResponse.json(MOCK_PRACTITIONERS)),
+  http.get('*/practitioners', () =>
+    HttpResponse.json(mockDataset() === 'demo' ? MOCK_PRACTITIONERS : WORST_PRACTITIONERS),
+  ),
 
   http.get('*/appointments', ({ request }) => {
     const params = new URL(request.url).searchParams;

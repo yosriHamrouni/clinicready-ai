@@ -20,7 +20,11 @@ export default {
         destructive: {
           DEFAULT: token('destructive'),
           foreground: token('destructive-foreground'),
+          soft: token('destructive-soft'),
         },
+        ready: { DEFAULT: token('ready'), soft: token('ready-soft') },
+        todo: { DEFAULT: token('todo'), soft: token('todo-soft') },
+        info: { DEFAULT: token('info'), soft: token('info-soft') },
         border: token('border'),
         input: token('input'),
         ring: token('ring'),

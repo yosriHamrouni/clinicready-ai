@@ -1,4 +1,4 @@
-import { Stethoscope } from 'lucide-react';
+import { FolderCheck } from 'lucide-react';
 import { strings } from '../lib/strings';
 import { cn } from '../lib/utils';
 
@@ -19,7 +19,8 @@ export function Brand({
           inverted ? 'bg-white/15 text-white' : 'bg-primary text-primary-foreground',
         )}
       >
-        <Stethoscope className="h-5 w-5" aria-hidden="true" />
+        {/* A ready file, not a medical symbol: see docs/design/POINT_OF_VIEW.md */}
+        <FolderCheck className="h-5 w-5" aria-hidden="true" />
       </span>
       <span
         className={cn(

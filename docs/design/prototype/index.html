@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ClinicReady — prototype de référence (Calm)</title>
+<!--
+  Reference prototype. Real pages copy these layouts; see docs/design/POINT_OF_VIEW.md.
+  Token values here mirror frontend/src/styles/tokens.css (HSL channels).
+  Static: nothing works, every link only switches screens or states.
+-->
+<style>
+  :root {
+    --background: 40 23% 97%;
+    --foreground: 220 20% 16%;
+    --card: 40 33% 99%;
+    --muted: 40 16% 93%;
+    --muted-foreground: 220 9% 38%;
+    --primary: 222 30% 26%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 222 25% 94%;
+    --border: 40 12% 87%;
+    --input: 220 8% 50%;
+    --destructive: 4 60% 38%;
+    --destructive-soft: 4 50% 95%;
+    --ready: 145 25% 28%;
+    --ready-soft: 140 22% 93%;
+    --todo: 30 65% 28%;
+    --todo-soft: 38 60% 92%;
+    --radius: 0.5rem;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 Inter, system-ui, sans-serif; background: hsl(var(--background)); color: hsl(var(--foreground)); }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  h1 { font-size: 1.5rem; letter-spacing: -0.01em; }
+  h2 { font-size: 1rem; }
+  p { margin: 0; }
+  button, select, input { font: inherit; color: inherit; }
+  .muted { color: hsl(var(--muted-foreground)); }
+  .small { font-size: 0.8125rem; }
+
+  /* Prototype chrome (not part of the design) */
+  .proto-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 1rem; background: #222; color: #eee; font-size: 12px; }
+  .proto-bar button { background: #333; border: 1px solid #555; color: #eee; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+  .proto-bar button[aria-pressed="true"] { background: #eee; color: #111; }
+
+  /* Shell */
+  .shell { display: flex; min-height: calc(100vh - 36px); }
+  .side { width: 240px; flex-shrink: 0; border-inline-end: 1px solid hsl(var(--border)); padding: 1rem .75rem; display: flex; flex-direction: column; gap: .25rem; }
+  .brand { display: flex; align-items: center; gap: .5rem; font-weight: 600; font-size: 1.0625rem; padding: 0 .5rem 1rem; }
+  .mark { width: 32px; height: 32px; border-radius: var(--radius); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); display: grid; place-items: center; }
+  .nav a { display: flex; align-items: center; gap: .625rem; padding: .5rem .625rem; border-radius: calc(var(--radius) - 2px); color: hsl(var(--muted-foreground)); text-decoration: none; }
+  .nav a[aria-current="page"] { background: hsl(var(--muted)); color: hsl(var(--foreground)); font-weight: 600; }
+  .nav .count { margin-inline-start: auto; font-size: .75rem; color: hsl(var(--todo)); font-weight: 600; }
+  .side .who { margin-top: auto; padding: .75rem .5rem 0; border-top: 1px solid hsl(var(--border)); }
+  main { flex: 1; min-width: 0; padding: 2rem clamp(1rem, 4vw, 3rem); max-width: 1100px; }
+
+  /* Pieces */
+  .btn { display: inline-flex; align-items: center; gap: .5rem; border-radius: calc(var(--radius) - 2px); padding: .5rem .875rem; border: 1px solid hsl(var(--input)); background: hsl(var(--card)); cursor: pointer; }
+  .btn.primary { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 600; }
+  .card { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius); }
+  .tag { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 600; padding: .125rem .5rem; border-radius: 999px; white-space: nowrap; }
+  .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .t-ready { background: hsl(var(--ready-soft)); color: hsl(var(--ready)); }
+  .t-todo { background: hsl(var(--todo-soft)); color: hsl(var(--todo)); }
+  .t-none { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+  .t-blocked { background: hsl(var(--destructive-soft)); color: hsl(var(--destructive)); }
+
+  /* Dashboard */
+  .head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1.5rem; }
+  .summary { font-size: 1.0625rem; margin-top: .25rem; }
+  .summary b { font-weight: 600; }
+  .progress { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: hsl(var(--muted)); margin: 1rem 0 2rem; max-width: 520px; }
+  .progress span:nth-child(1) { background: hsl(var(--ready)); }
+  .progress span:nth-child(2) { background: hsl(var(--todo)); opacity: .55; }
+  .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .filters select, .filters input { border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) - 2px); padding: .375rem .5rem; background: hsl(var(--card)); }
+  .group-title { display: flex; align-items: baseline; gap: .5rem; margin: 1.75rem 0 .5rem; font-size: .8125rem; text-transform: uppercase; letter-spacing: .04em; color: hsl(var(--muted-foreground)); font-weight: 600; }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1.4fr) minmax(0, 2fr) auto; gap: 1rem; align-items: start; padding: .875rem 1rem; border-bottom: 1px solid hsl(var(--border)); cursor: pointer; }
+  .row:hover { background: hsl(var(--muted) / .5); }
+  .row .time { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .row .who-name { font-weight: 600; overflow-wrap: anywhere; }
+  .row .left { overflow-wrap: anywhere; }
+  .row .left li { margin: 0; }
+  .row ul { margin: 0; padding-inline-start: 1rem; }
+  @media (max-width: 760px) {
+    .side { display: none; }
+    .row { grid-template-columns: 4rem minmax(0, 1fr); }
+    .row .left { grid-column: 2; }
+    .row .tag { grid-column: 2; justify-self: start; }
+  }
+
+  /* States */
+  .skel { background: linear-gradient(90deg, hsl(var(--muted)), hsl(var(--muted) / .4), hsl(var(--muted))); background-size: 200% 100%; animation: sh 1.4s linear infinite; border-radius: 4px; height: 1rem; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+  .quiet-box { padding: 2.5rem 1.5rem; text-align: center; }
+  .quiet-box h2 { margin-bottom: .25rem; }
+
+  /* Appointment detail */
+  .crumb { color: hsl(var(--muted-foreground)); text-decoration: none; font-size: .875rem; }
+  .verdict { display: flex; gap: 1rem; align-items: center; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+  .verdict .big { font-size: 1.125rem; font-weight: 600; }
+  .verdict .btn { margin-inline-start: auto; }
+  .checklist { list-style: none; margin: 0; padding: 0; }
+  .item { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid hsl(var(--border)); }
+  .item:first-child { border-top: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: .3rem; border: 2px solid currentColor; }
+  .dot.done { background: currentColor; }
+  .item .todo-line { margin-top: .25rem; }
+  .evidence { margin-top: .375rem; font-size: .8125rem; color: hsl(var(--muted-foreground)); }
+  .evidence summary { cursor: pointer; }
+  .note { font-size: .8125rem; color: hsl(var(--muted-foreground)); margin-top: 1rem; }
+
+  /* Review fixes */
+  .row { position: relative; }
+  .row-link { color: inherit; text-decoration: none; }
+  .row-link::after { content: ""; position: absolute; inset: 0; }
+  .row-link:focus-visible { outline: none; }
+  .row:has(.row-link:focus-visible) { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
+  .time, .tag, .count, .summary b { unicode-bidi: isolate; }
+  [dir="rtl"] .crumb .arrow { display: inline-block; transform: scaleX(-1); }
+  .btn { white-space: nowrap; }
+  .verdict { flex-wrap: wrap; }
+  .mobile-bar { display: none; }
+  @media (max-width: 760px) {
+    .item { grid-template-columns: 1.5rem minmax(0, 1fr); }
+    .item > :nth-child(3) { grid-column: 2; justify-self: start; }
+    .verdict .btn { margin-inline-start: 0; flex-basis: 100%; justify-content: center; }
+    .mobile-bar { display: flex; align-items: center; gap: .5rem; padding: .75rem 1rem; border-bottom: 1px solid hsl(var(--border)); }
+    .mobile-bar .count { margin-inline-start: auto; font-size: .75rem; color: hsl(var(--todo)); font-weight: 600; }
+    .shell { flex-direction: column; }
+  }
+  /* Rule: only the first open checklist item carries the primary button. */
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="proto-bar" role="toolbar" aria-label="Contrôles du prototype">
+  <strong>Prototype</strong>
+  <span>Écran :</span>
+  <button data-screen="dashboard" aria-pressed="true">Tableau de bord</button>
+  <button data-screen="appointment" aria-pressed="false">Rendez-vous</button>
+  <span>État :</span>
+  <button data-state="normal" aria-pressed="true">Normal</button>
+  <button data-state="loading" aria-pressed="false">Chargement</button>
+  <button data-state="empty" aria-pressed="false">Vide</button>
+  <button data-state="done" aria-pressed="false">Tout est prêt</button>
+  <button data-state="error" aria-pressed="false">Erreur</button>
+  <button id="rtl" aria-pressed="false">RTL</button>
+</div>
+
+<div class="shell">
+  <header class="mobile-bar"><span class="mark" aria-hidden="true" style="width:28px;height:28px">✓</span><strong>ClinicReady</strong><span class="count" data-only="normal">3 à compléter</span><button class="btn" aria-label="Menu">☰</button></header>
+  <nav class="side" aria-label="Navigation principale">
+    <div class="brand"><span class="mark" aria-hidden="true">
+      <!-- folder-check: a ready file, not a medical symbol -->
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="m9 13 2 2 4-4"/></svg>
+    </span>ClinicReady</div>
+    <div class="nav">
+      <a href="#" aria-current="page">Aujourd'hui <span class="count" data-only="normal">3 à compléter</span></a>
+      <a href="#">Rendez-vous</a>
+      <a href="#">Patients</a>
+      <a href="#">Relances <span class="count" data-only="normal">2</span></a>
+      <a href="#">Assistant</a>
+      <a href="#">Journal</a>
+      <a href="#">Règles des documents</a>
+    </div>
+    <div class="who small"><div><strong>Sarra Test</strong></div><div class="muted">Réceptionniste</div></div>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="dashboard">
+      <div class="head">
+        <div>
+          <h1>Lundi 7 décembre</h1>
+          <p class="summary" data-only="normal"><b>5 rendez-vous</b> d'ici vendredi · <b>2 prêts</b> · <b>3 à compléter</b></p>
+          <p class="summary" data-only="done"><b>2 rendez-vous</b> d'ici vendredi. Tous les dossiers sont prêts.</p>
+          <p class="summary muted" data-only="empty">Aucun rendez-vous d'ici vendredi.</p>
+          <div class="skel" style="width: min(22rem, 100%); margin-top: .5rem" data-only="loading"></div>
+        </div>
+        <button class="btn primary" data-only="normal">Préparer les rendez-vous</button>
+      </div>
+      <div class="progress" data-only="normal" aria-hidden="true"><span style="width: 40%"></span><span style="width: 60%"></span></div>
+      <div class="progress" data-only="done" aria-hidden="true"><span style="width: 100%"></span></div>
+
+      <div class="filters" data-not="error">
+        <input type="date" value="2026-12-07" aria-label="À partir du" />
+        <select aria-label="Période"><option>7 jours</option></select>
+        <select aria-label="Praticien"><option>Tous les praticiens</option></select>
+      </div>
+
+      <div data-only="normal">
+        <h2 class="group-title">À compléter <span>3</span></h2>
+        <ul class="rows card">
+          <li class="row">
+            <span class="time">09:00<br /><span class="muted small">lun. 7</span></span>
+            <span><a href="#" class="who-name row-link" data-go="appointment">Amel Test</a><br /><span class="muted small">Consultation · Dr Karim Test</span></span>
+            <ul class="left small"><li>Carte d'assurance manquante</li><li>Pièce d'identité à vérifier</li></ul>
+            <span class="tag t-todo">2 à faire</span>
+          </li>
+          <li class="row">
+            <span class="time">10:30<br /><span class="muted small">lun. 7</span></span>
+            <span><a href="#" class="who-name row-link" data-go="appointment">Mohamed Ben Salem</a><br /><span class="muted small">Imagerie · Dr Leila Trabelsi</span></span>
+            <ul class="left small"><li>Ordonnance expirée le 1 déc.</li></ul>
+            <span class="tag t-todo">À renouveler</span>
+          </li>
+          <li class="row">
+            <span class="time">14:00<br /><span class="muted small">mar. 8</span></span>
+            <span><a href="#" class="who-name row-link" data-go="appointment">Sami Test</a><br /><span class="muted small">Consultation · Dr Karim Test</span></span>
+            <ul class="left small"><li>Pas encore vérifié</li></ul>
+            <span class="tag t-none">Non vérifié</span>
+          </li>
+        </ul>
+      </div>
+      <div data-only="normal done">
+        <h2 class="group-title">Prêts <span>2</span></h2>
+        <ul class="rows card">
+          <li class="row">
+            <span class="time">11:15<br /><span class="muted small">lun. 7</span></span>
+            <span><a href="#" class="who-name row-link" data-go="appointment">Nour Test</a><br /><span class="muted small">Suivi · Dr Karim Test</span></span>
+            <span class="left small muted">Tous les documents sont là.</span>
+            <span class="tag t-ready">Prêt</span>
+          </li>
+          <li class="row">
+            <span class="time">09:00<br /><span class="muted small">mer. 9</span></span>
+            <span><a href="#" class="who-name row-link" data-go="appointment">Yasmine Test</a><br /><span class="muted small">Consultation · Dr Leila Trabelsi</span></span>
+            <span class="left small muted">Tous les documents sont là.</span>
+            <span class="tag t-ready">Prêt</span>
+          </li>
+        </ul>
+      </div>
+      <div class="card" data-only="loading" aria-busy="true">
+        <div class="row"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width: 4rem"></div></div>
+        <div class="row"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width: 4rem"></div></div>
+        <div class="row"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width: 4rem"></div></div>
+      </div>
+      <div class="card quiet-box" data-only="empty">
+        <h2>Rien à préparer sur cette période</h2>
+        <p class="muted">Changez la période ou créez un rendez-vous.</p>
+      </div>
+      <div class="card quiet-box" data-only="error" role="alert">
+        <h2>Les rendez-vous n'ont pas pu être chargés</h2>
+        <p class="muted">Vérifiez la connexion puis réessayez. Rien n'a été modifié.</p>
+        <p style="margin-top: 1rem"><button class="btn primary">Réessayer</button></p>
+      </div>
+    </section>
+
+    <!-- APPOINTMENT DETAIL -->
+    <section id="appointment" hidden>
+      <a href="#" class="crumb" data-go="dashboard"><span class="arrow" aria-hidden="true">←</span> Aujourd'hui</a>
+      <h1 style="margin-top: .5rem">Amel Test</h1>
+      <p class="muted">Consultation · lundi 7 déc. à 09:00 · Dr Karim Test · P-0001</p>
+
+      <div class="card verdict" data-only="normal">
+        <span class="tag t-todo">2 à faire</span>
+        <span><span class="big">Dossier à compléter</span><br /><span class="muted small">Dernière vérification il y a 3 min</span></span>
+        <button class="btn">Vérifier à nouveau</button>
+      </div>
+      <div class="card verdict" data-only="done">
+        <span class="tag t-ready">Prêt</span>
+        <span><span class="big">Dossier prêt pour le rendez-vous</span><br /><span class="muted small">Dernière vérification il y a 3 min</span></span>
+        <button class="btn">Vérifier à nouveau</button>
+      </div>
+      <div class="card verdict" data-only="loading" aria-busy="true"><div class="skel" style="width: 60%"></div></div>
+      <div class="card verdict" data-only="empty">
+        <span class="tag t-none">Non vérifié</span>
+        <span><span class="big">Ce dossier n'a pas encore été vérifié</span></span>
+        <button class="btn primary">Vérifier maintenant</button>
+      </div>
+      <div class="card verdict" data-only="error" role="alert">
+        <span class="tag t-blocked">Échec</span>
+        <span><span class="big">La vérification n'a pas abouti</span><br /><span class="muted small">Aucune donnée n'a été modifiée.</span></span>
+        <button class="btn primary">Réessayer</button>
+      </div>
+
+      <ul class="card checklist" data-only="loading" aria-busy="true">
+        <li class="item"><span class="dot" style="color: hsl(var(--muted))"></span><div><div class="skel" style="width: 40%"></div><div class="skel" style="width: 70%; margin-top: .5rem"></div></div></li>
+        <li class="item"><span class="dot" style="color: hsl(var(--muted))"></span><div><div class="skel" style="width: 35%"></div><div class="skel" style="width: 60%; margin-top: .5rem"></div></div></li>
+        <li class="item"><span class="dot" style="color: hsl(var(--muted))"></span><div><div class="skel" style="width: 45%"></div><div class="skel" style="width: 50%; margin-top: .5rem"></div></div></li>
+      </ul>
+      <ul class="card checklist" data-only="normal done">
+        <li class="item" data-only="normal">
+          <span class="dot" style="color: hsl(var(--todo))" aria-hidden="true"></span>
+          <div>
+            <h2>Carte d'assurance <span class="muted small">· obligatoire</span></h2>
+            <p class="todo-line">Demander la carte d'assurance au patient.</p>
+            <details class="evidence"><summary>Pourquoi</summary>Aucun document de type « carte d'assurance » dans le dossier.</details>
+          </div>
+          <div><button class="btn primary">Préparer une relance</button></div>
+        </li>
+        <li class="item" data-only="normal">
+          <span class="dot" style="color: hsl(var(--todo))" aria-hidden="true"></span>
+          <div>
+            <h2>Pièce d'identité <span class="muted small">· obligatoire</span></h2>
+            <p class="todo-line">Vérifier le scan et corriger ses informations.</p>
+            <details class="evidence"><summary>Pourquoi</summary>Le texte de « Pièce d'identité v1 » n'a pas pu être lu.</details>
+          </div>
+          <div><button class="btn">Ouvrir</button></div>
+        </li>
+        <li class="item" data-only="done">
+          <span class="dot done" style="color: hsl(var(--ready))" aria-hidden="true"></span>
+          <div>
+            <h2>Carte d'assurance <span class="muted small">· obligatoire</span></h2>
+            <p class="muted small">Présente · Carte CNAM, reçue le 5 déc.</p>
+          </div>
+        </li>
+        <li class="item" data-only="done">
+          <span class="dot done" style="color: hsl(var(--ready))" aria-hidden="true"></span>
+          <div>
+            <h2>Pièce d'identité <span class="muted small">· obligatoire</span></h2>
+            <p class="muted small">Présente · Pièce d'identité v2, vérifiée</p>
+          </div>
+        </li>
+        <li class="item">
+          <span class="dot done" style="color: hsl(var(--ready))" aria-hidden="true"></span>
+          <div>
+            <h2>Lettre d'orientation <span class="muted small">· obligatoire</span></h2>
+            <p class="muted small">Présente · Lettre Dr Test, 2 déc.</p>
+          </div>
+        </li>
+      </ul>
+      <p class="note">Vérification administrative uniquement : ce n'est pas une décision médicale et ne garantit pas la prise en charge.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+  const state = { screen: 'dashboard', view: 'normal' };
+  function render() {
+    for (const id of ['dashboard', 'appointment']) document.getElementById(id).hidden = id !== state.screen;
+    document.querySelectorAll('[data-only]').forEach((el) => {
+      el.hidden = !el.dataset.only.split(' ').includes(state.view);
+    });
+    document.querySelectorAll('[data-not]').forEach((el) => {
+      el.hidden = el.dataset.not.split(' ').includes(state.view);
+    });
+    document.querySelectorAll('[data-screen]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.screen === state.screen));
+    document.querySelectorAll('[data-state]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.state === state.view));
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-screen],[data-state],[data-go]');
+    if (!t) return;
+    e.preventDefault();
+    if (t.dataset.screen) state.screen = t.dataset.screen;
+    if (t.dataset.state) state.view = t.dataset.state;
+    if (t.dataset.go) { state.screen = t.dataset.go; state.view = 'normal'; }
+    render();
+  });
+  document.getElementById('rtl').addEventListener('click', (e) => {
+    const rtl = document.documentElement.dir !== 'rtl';
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    e.target.setAttribute('aria-pressed', rtl);
+  });
+  render();
+</script>
+</body>
+</html>
